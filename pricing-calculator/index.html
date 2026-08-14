@@ -227,6 +227,33 @@ input:focus{border-color:var(--cg);}
 .blg{background:#106172;color:white;border:none;border-radius:var(--rads);padding:9px 20px;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;}
 .lerr{font-size:12px;color:var(--cr);margin-top:6px;display:none;}
 
+/* ── INTERNAL ADMIN ANALYSIS PANEL ── */
+.admin-tag{font-size:9.5px;font-weight:700;letter-spacing:.06em;background:#FEF3DC;color:#7A4F00;border-radius:99px;padding:2px 7px;margin-left:6px;text-transform:uppercase;}
+.ja{background:#1B2A30;border-radius:var(--rad);padding:1.1rem 1.2rem;margin-top:10px;color:#D7E1E4;box-shadow:var(--shm);}
+.ja-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px;}
+.ja-tit{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#7FB2BE;}
+.ja-priv{font-size:10px;color:#6C818A;}
+.ja-sec{margin-top:14px;}
+.ja-sl{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#6C818A;margin-bottom:7px;padding-bottom:5px;border-bottom:1px solid rgba(255,255,255,.09);}
+.ja-r{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:3px 0;font-size:12.5px;color:#93A7AE;}
+.ja-r b{color:#EAF2F4;font-weight:600;}
+.ja-r.big{font-size:14px;padding-top:7px;}
+.ja-r.big b{font-size:17px;font-weight:800;}
+.ja-st{display:flex;flex-direction:column;gap:7px;margin-top:12px;}
+.ja-p{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:var(--rads);font-size:12.5px;font-weight:600;border-left:3px solid;}
+.ja-p .k{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.72;min-width:64px;}
+.ja-g{background:rgba(34,160,84,.16);border-color:#28B463;color:#8DE8AE;}
+.ja-a{background:rgba(245,166,35,.15);border-color:#F5A623;color:#FBD38D;}
+.ja-r2{background:rgba(216,64,64,.16);border-color:#E05252;color:#FCA5A5;}
+.ja-b{background:rgba(59,130,190,.16);border-color:#4A9BD1;color:#9DCBEA;}
+.ja-rec{margin-top:12px;padding:12px 14px;border-radius:var(--rads);font-size:13.5px;font-weight:800;letter-spacing:.01em;border-left:4px solid;}
+.ja-rec small{display:block;font-size:11.5px;font-weight:500;margin-top:4px;opacity:.85;letter-spacing:0;line-height:1.5;}
+.ja-warn{margin-top:10px;background:rgba(245,166,35,.13);border:1px solid rgba(245,166,35,.4);border-radius:var(--rads);padding:9px 12px;font-size:11.5px;color:#FBD38D;line-height:1.6;}
+.ja-warn b{color:#FFD9A0;}
+.ja-fine{font-size:10.5px;color:#5E727A;margin-top:11px;line-height:1.55;}
+.ja-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;}
+@media(max-width:520px){.ja-cols{grid-template-columns:1fr;}}
+
 /* admin top bar */
 .calc-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:12px;}
 .calc-topbar-text h2{font-size:1.25rem;font-weight:800;color:#106172;line-height:1.2;}
@@ -322,15 +349,20 @@ input:focus{border-color:var(--cg);}
       <div class="calc-topbar-text">
         <p style="font-size:0.75rem;color:#888;">All prices are estimates. Final quote confirmed at booking.</p>
       </div>
-      <button class="abtn" onclick="openAdmin()">⚙ Edit rates</button>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span id="adminBadge" style="display:none;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;background:#1B2A30;color:#7FB2BE;border-radius:99px;padding:5px 12px;">Admin mode</span>
+        <button class="abtn" onclick="openAdmin()">⚙ Edit rates &amp; business rules</button>
+      </div>
     </div>
 
-    <!-- PINCODE -->
+    <!-- PINCODE / LOCATION -->
     <div class="pbar">
       <span class="plbl">Customer location</span>
       <div class="piw"><input type="text" id="pincode" maxlength="6" placeholder="Enter pincode" oninput="calcDist()"/></div>
-      <div id="pin-result"><span class="chip cunk">Enter pincode for travel charge</span></div>
+      <div class="piw"><input type="text" id="placeInput" placeholder="or place e.g. Changanacherry" oninput="calcDist()"/></div>
+      <div id="pin-result"><span class="chip cunk">Enter pincode or location for travel charge</span></div>
     </div>
+    <p style="font-size:11.5px;color:#8a8a7a;margin:-6px 0 12px 2px;">Don't know your pincode? Enter your location instead.</p>
 
     <!-- TABS -->
     <div class="tabs">
@@ -385,7 +417,35 @@ input:focus{border-color:var(--cg);}
         <div id="h-addons"></div>
       </div>
 
+      <!-- INTERNAL — admin mode only -->
+      <div class="card admin-only" id="h-cond-card" style="display:none;">
+        <span class="lbl">House condition <span class="admin-tag">internal</span></span>
+        <div class="seg" id="hc-seg">
+          <button onclick="setHC(0,this)">Very clean</button>
+          <button class="on" onclick="setHC(1,this)">Normal</button>
+          <button onclick="setHC(2,this)">Heavy</button>
+          <button onclick="setHC(3,this)">Very heavy</button>
+        </div>
+        <div class="two" style="margin-top:10px;">
+          <div>
+            <span class="lbl">Team size (cleaners)</span>
+            <div class="spin">
+              <button class="spb" onclick="spinTeam(-1)">−</button>
+              <div class="spv" id="h-team">4</div>
+              <button class="spb" onclick="spinTeam(1)">+</button>
+            </div>
+          </div>
+          <div>
+            <span class="lbl">Distance override (km)</span>
+            <div class="iw"><input type="number" id="h-kmov" min="0" step="0.5" placeholder="auto" oninput="setKmOverride(this.value)"/><span class="isfx">km</span></div>
+          </div>
+        </div>
+      </div>
+
       <div class="res" id="h-res"></div>
+
+      <!-- INTERNAL PROFITABILITY PANEL — admin mode only -->
+      <div class="admin-only" id="h-admin" style="display:none;"></div>
     </div>
 
     <!-- ═══════════ SOFA & UPHOLSTERY ═══════════ -->
@@ -604,7 +664,7 @@ input:focus{border-color:var(--cg);}
       </div>
     </div>
     <div id="sv" style="display:none;">
-      <div class="aphdr"><span class="aptit">Edit rates &amp; settings</span><button class="apcls" onclick="closeAdmin()">×</button></div>
+      <div class="aphdr"><span class="aptit">Edit rates &amp; business rules</span><button class="apcls" onclick="closeAdmin()">×</button></div>
       <div class="apbdy">
 
         <div class="aps"><div class="apst">House cleaning — base rates (₹/sqft)</div>
@@ -685,8 +745,84 @@ input:focus{border-color:var(--cg);}
           <div class="apr ap2"><div class="apf"><label>121–180 km</label><input type="number" id="c-d4"/></div><div class="apf"><label>&gt;180 km (0 = contact msg)</label><input type="number" id="c-d5"/></div></div>
         </div>
 
+        <div class="aps"><div class="apst">Staff &amp; capacity</div>
+          <div class="apr ap4">
+            <div class="apf"><label>Number of cleaners</label><input type="number" id="c-team" min="1"/></div>
+            <div class="apf"><label>Unfurnished sqft/person/day</label><input type="number" id="c-capu"/></div>
+            <div class="apf"><label>Semi sqft/person/day</label><input type="number" id="c-caps"/></div>
+            <div class="apf"><label>Furnished sqft/person/day</label><input type="number" id="c-capf"/></div>
+          </div>
+          <div class="apr ap3">
+            <div class="apf"><label>Planned hours/day</label><input type="number" id="c-plh" step="0.5"/></div>
+            <div class="apf"><label>Max allowed hours/day</label><input type="number" id="c-mxh" step="0.5"/></div>
+            <div class="apf"><label>Stretch tolerance (%)</label><input type="number" id="c-stol"/></div>
+          </div>
+          <div style="font-size:11px;color:var(--ct2);margin:8px 0 5px;">Workload factors — house condition</div>
+          <div class="apr ap4">
+            <div class="apf"><label>Very clean</label><input type="number" id="c-cf0" step="0.05"/></div>
+            <div class="apf"><label>Normal</label><input type="number" id="c-cf1" step="0.05"/></div>
+            <div class="apf"><label>Heavy</label><input type="number" id="c-cf2" step="0.05"/></div>
+            <div class="apf"><label>Very heavy</label><input type="number" id="c-cf3" step="0.05"/></div>
+          </div>
+          <div style="font-size:11px;color:var(--ct2);margin:8px 0 5px;">Workload factors — cleaning type</div>
+          <div class="apr ap4">
+            <div class="apf"><label>Regular</label><input type="number" id="c-tf0" step="0.05"/></div>
+            <div class="apf"><label>Deep clean</label><input type="number" id="c-tf1" step="0.05"/></div>
+            <div class="apf"><label>Post-construction</label><input type="number" id="c-tf2" step="0.05"/></div>
+            <div class="apf"><label>Move-in / out</label><input type="number" id="c-tf3" step="0.05"/></div>
+          </div>
+        </div>
+
+        <div class="aps"><div class="apst">Operating costs (internal)</div>
+          <div class="apr ap3">
+            <div class="apf"><label>Monthly salary per cleaner (₹)</label><input type="number" id="c-sal"/></div>
+            <div class="apf"><label>Working days / month</label><input type="number" id="c-wdm"/></div>
+            <div class="apf"><label>Chemicals / consumables (₹/day)</label><input type="number" id="c-chem"/></div>
+          </div>
+          <div class="apr ap3">
+            <div class="apf"><label>Accommodation (₹/month)</label><input type="number" id="c-acc"/></div>
+            <div class="apf"><label>Cooking gas (₹/month)</label><input type="number" id="c-gas"/></div>
+            <div class="apf"><label>Electricity (₹/month)</label><input type="number" id="c-ele"/></div>
+          </div>
+          <div class="apr ap3">
+            <div class="apf"><label>Vehicle CNG (₹/km)</label><input type="number" id="c-vcng" step="0.5"/></div>
+            <div class="apf"><label>Vehicle maint./deprec. (₹/km)</label><input type="number" id="c-vres" step="0.5"/></div>
+            <div class="apf"><label>Minimum planning cost (₹/day)</label><input type="number" id="c-mpc"/></div>
+          </div>
+          <div style="font-size:11px;color:var(--ct2);margin-top:6px;">Minimum planning cost acts as a safety floor — if the calculated direct cost comes out lower, this value is used instead.</div>
+        </div>
+
+        <div class="aps"><div class="apst">Profit targets &amp; service area</div>
+          <div class="apr ap4">
+            <div class="apf"><label>Target profit / day (₹)</label><input type="number" id="c-tpd"/></div>
+            <div class="apf"><label>Borderline profit / day (₹)</label><input type="number" id="c-rpd"/></div>
+            <div class="apf"><label>Max service distance (km)</label><input type="number" id="c-msk"/></div>
+            <div class="apf"><label>Small-job flag (% of day)</label><input type="number" id="c-sjp"/></div>
+          </div>
+          <div class="apr ap2"><div class="apf"><label>Base location</label><input type="text" id="c-base"/></div></div>
+        </div>
+
+        <div class="aps"><div class="apst">Minimum charge by furnishing</div>
+          <div class="apr ap3">
+            <div class="apf"><label>Unfurnished min. charge (₹)</label><input type="number" id="c-mcu"/></div>
+            <div class="apf"><label>Semi-furnished min. charge (₹)</label><input type="number" id="c-mcs"/></div>
+            <div class="apf"><label>Fully furnished min. charge (₹)</label><input type="number" id="c-mcf"/></div>
+          </div>
+          <div class="apr ap3">
+            <div class="apf"><label>Unfurnished — apply below (sqft)</label><input type="number" id="c-msu"/></div>
+            <div class="apf"><label>Semi — apply below (sqft)</label><input type="number" id="c-mss"/></div>
+            <div class="apf"><label>Furnished — apply below (sqft)</label><input type="number" id="c-msf"/></div>
+          </div>
+          <div class="apr ap2"><div class="apf"><label>Unfurnished min. billable area (sqft, 0 = off)</label><input type="number" id="c-mbu"/></div></div>
+          <div style="font-size:11px;color:var(--ct2);margin-top:6px;">Unfurnished can use a customer-friendly minimum billable area instead of a flat minimum charge. Set the billable area and leave the minimum charge low, or vice versa.</div>
+        </div>
+
         <div class="aps"><div class="apst">Security</div>
           <div class="apr ap2"><div class="apf"><label>Change password</label><input type="password" id="c-pw" placeholder="Leave blank to keep current"/></div></div>
+          <div style="font-size:11px;color:#7A4F00;background:#FEF3DC;border:1px solid #F5A623;border-radius:6px;padding:8px 10px;margin-top:8px;line-height:1.55;">
+            This password is stored in the browser and is visible in the page source. It hides the panel from casual visitors but is <b>not</b> secure authentication — treat the internal cost and profit figures accordingly.
+          </div>
+          <div style="margin-top:10px;"><button class="brs" onclick="exitAdmin();closeAdmin();">Exit admin mode</button></div>
         </div>
 
       </div>
@@ -722,30 +858,159 @@ const DEF = {
   pwTSlab:[8, 6.5, 5.5, 5],
   pwWSlab:[9, 7.5, 6.5, 6],
   pwMin:2000,
-  dist:[0,200,400,700,1000,0]
+  dist:[0,200,400,700,1000,0],
+
+  // ══ OPERATIONS & PROFITABILITY ENGINE (internal / admin only) ══
+  // Staff & capacity
+  teamSize:4,
+  capUnfurnished:450, capSemi:400, capFurnished:375,  // sqft per cleaner per working day
+  plannedHours:9, maxHours:10,                        // working hours per day
+  stretchTol:15,                                      // % overflow still squeezable into fewer days
+  // Operating costs
+  salaryPerWorkerMonth:23000, workingDaysPerMonth:26,
+  accommodationMonth:7000, gasMonth:1800, electricityMonth:500,
+  chemicalsPerDay:150,
+  vehCngKm:5, vehResKm:2,                             // ₹/km fuel + maintenance reserve
+  minPlanCost:5000,                                   // conservative daily cost floor
+  // Profit targets
+  targetProfitDay:3000, reviewProfitDay:2000,
+  // Service area
+  maxServiceKm:30, baseLocation:'Kottayam 686001',
+  // Workload factors — [very clean, normal, heavy, very heavy]
+  condFactors:[0.9,1,1.25,1.5],
+  // Workload factors — [regular, deep clean, post-construction, move-in/out]
+  typeFactors:[0.85,1,1.35,1.1],
+  smallJobPct:50,                                     // < this % of a day's capacity = pair-up candidate
+  // Per-furnishing minimum charges  [unfurnished, semi, fully]
+  minChgU:6000, minChgS:6000, minChgF:8000,
+  minSqftU:1000, minSqftS:1000, minSqftF:1400,        // apply the minimum below this area
+  minBillSqftU:0                                      // unfurnished minimum billable area (0 = off)
 };
 
 let cfg = loadC();
-function loadC(){try{const s=localStorage.getItem('cw6');if(s)return JSON.parse(s);}catch(e){}return JSON.parse(JSON.stringify(DEF));}
+// Deep-merges DEF into the saved config so an upgrade adds new fields
+// without overwriting rates the admin has already customised.
+function mergeDefaults(saved,def){
+  let added=0;
+  for(const k in def){
+    if(saved[k]===undefined){saved[k]=JSON.parse(JSON.stringify(def[k]));added++;}
+    else if(def[k]&&typeof def[k]==='object'&&!Array.isArray(def[k])&&typeof saved[k]==='object'){
+      added+=mergeDefaults(saved[k],def[k]);
+    }
+  }
+  return added;
+}
+function loadC(){
+  let c;
+  try{const s=localStorage.getItem('cw6');if(s)c=JSON.parse(s);}catch(e){}
+  if(!c||typeof c!=='object')return JSON.parse(JSON.stringify(DEF));
+  // Seed the new per-furnishing minimums from the old single minimum so an
+  // existing customised value carries over instead of snapping back to default.
+  if(c.minChg!==undefined){
+    if(c.minChgU===undefined)c.minChgU=c.minChg;
+    if(c.minChgS===undefined)c.minChgS=c.minChg;
+  }
+  if(c.minSqft!==undefined){
+    if(c.minSqftU===undefined)c.minSqftU=c.minSqft;
+    if(c.minSqftS===undefined)c.minSqftS=c.minSqft;
+  }
+  if(mergeDefaults(c,DEF))localStorage.setItem('cw6',JSON.stringify(c));
+  return c;
+}
 function saveC(){localStorage.setItem('cw6',JSON.stringify(cfg));}
 
 // ═══════════════════════════════════════
 // PINCODE / DISTANCE
 // ═══════════════════════════════════════
 const PZ={686:0,685:1,6890:1,6891:1,6892:1,6893:1,6894:1,6895:1,6896:1,6897:1,6898:1,6899:1,688:2,6870:2,6871:2,6872:2,6873:2,6874:2,6875:2,6876:2,6877:2,6878:2,6879:2,682:2,683:2,6840:2,6841:2,6842:2,6843:2,6844:2,6845:2,691:5,6900:5,6901:5,6902:5,6903:5,6904:5,6905:5,6906:5,6907:5,6908:5,6909:5,695:5,6960:5,6961:5,6962:5,6963:5,680:5,6800:5,6801:5,6802:5,6803:5,6804:5,6805:5,678:5,676:5,6790:5,6791:5,6792:5,6793:5,6794:5,6795:5,673:5,6720:5,6730:5,6731:5,6732:5,6733:5,6734:5,6735:5,6736:5,670:5,671:5,6710:5,6711:5,6712:5};
-const ZL=['Free zone (within 30 km)','31–50 km','51–70 km','Outside service area','Outside service area','Outside service area'];
+// Labels match the surcharge bands configured in the admin panel. Zones 3 and 4
+// carry a surcharge, so they are serviceable-with-travel, not "outside".
+const ZL=['Free zone (within 30 km)','31–50 km','51–70 km','81–120 km','121–180 km','Outside service area'];
 const ZC=['cfree','cpaid','cpaid','cpaid','cpaid','cout'];
-let distChg=0;
+// Representative km per pincode zone — used for INTERNAL vehicle cost only,
+// never for the customer travel surcharge (which stays zone-based above).
+const ZKM=[15,40,60,95,150,220];
+
+// Approximate one-way road distance (km) from the Kottayam base.
+// Planning figures only — the admin can override the km on any quote.
+const PLACES={
+  'kottayam':0,'kottayam town':0,'kk road':2,'kanjikuzhy':4,'nagampadam':2,
+  'thellakom':6,'arpookara':7,'manarcaud':8,'aymanam':9,'puthuppally':10,
+  'kumaranalloor':5,'chingavanam':10,'pampady':13,'ettumanoor':12,'athirampuzha':14,
+  'kurichy':12,'kumarakom':16,'vaikom':33,'changanacherry':18,'chethipuzha':20,
+  'karukachal':20,'kuravilangad':18,'kaduthuruthy':20,'monippally':22,'lalam':22,
+  'pala':24,'palai':24,'ramapuram':32,'bharananganam':30,'uzhavoor':28,
+  'vazhoor':25,'manimala':35,'erattupetta':35,'poonjar':38,'kanjirappally':38,
+  'ponkunnam':42,'mundakayam':52,'peruva':22,'thalayolaparambu':30,
+  'piravam':40,'muvattupuzha':45,'thodupuzha':55,'kolenchery':48,'perumbavoor':60,
+  'thiruvalla':30,'tiruvalla':30,'chengannur':40,'mavelikara':45,'pandalam':45,
+  'alappuzha':45,'alleppey':45,'cherthala':55,'haripad':55,'kayamkulam':65,
+  'pathanamthitta':55,'ranni':55,'konni':60,'adoor':55,'kozhencherry':45,
+  'ernakulam':65,'kochi':65,'cochin':65,'aluva':75,'angamaly':85,'kalady':78,
+  'kollam':95,'kottarakkara':80,'punalur':85,
+  'idukki':90,'kattappana':85,'kumily':105,'thekkady':105,'vagamon':55,'peermade':70,
+  'munnar':145,'thrissur':130,'palakkad':175,'thiruvananthapuram':160,'trivandrum':160,
+  'kozhikode':250,'calicut':250,'kannur':330,'kasaragod':400,'malappuram':200
+};
+
+let distChg=0;      // CUSTOMER travel surcharge (₹) — affects the quote
+let distKm=0;       // INTERNAL one-way distance (km) — affects profitability only
+let distKmSrc='';   // where the km figure came from
+let kmOverride=0;   // admin manual override
+
 function getPZ(pin){if(!pin||pin.length!==6)return -1;const p=parseInt(pin);if(isNaN(p))return -1;const p4=Math.floor(p/100),p3=Math.floor(p/1000);return PZ[p4]!==undefined?PZ[p4]:PZ[p3]!==undefined?PZ[p3]:-1;}
+
+function lookupPlace(txt){
+  if(!txt)return null;
+  const q=txt.trim().toLowerCase().replace(/[^a-z\s]/g,'').replace(/\s+/g,' ');
+  if(!q)return null;
+  if(PLACES[q]!==undefined)return {km:PLACES[q],name:q};
+  // partial match — longest matching key wins
+  let best=null;
+  for(const k in PLACES){
+    if((k.includes(q)&&q.length>=4)||q.includes(k)){
+      if(!best||k.length>best.name.length)best={km:PLACES[k],name:k};
+    }
+  }
+  return best;
+}
+
+// Resolves the internal km figure. Priority: manual override → place → pincode zone.
+function resolveKm(z,placeHit){
+  if(kmOverride>0){distKm=kmOverride;distKmSrc='manual override';return;}
+  if(placeHit){distKm=placeHit.km;distKmSrc='location "'+placeHit.name+'"';return;}
+  if(z>=0){distKm=ZKM[z];distKmSrc='pincode zone (approx.)';return;}
+  distKm=0;distKmSrc='not set';
+}
+
 function calcDist(){
-  const pin=document.getElementById('pincode').value.trim(),z=getPZ(pin);
+  const pin=document.getElementById('pincode').value.trim();
+  const placeTxt=(document.getElementById('placeInput')?.value||'').trim();
+  const z=getPZ(pin);
   const pr=document.getElementById('pin-result');
-  if(pin.length<6){pr.innerHTML='<span class="chip cunk">Enter pincode for travel charge</span>';distChg=0;}
+  const placeHit=lookupPlace(placeTxt);
+
+  // ── CUSTOMER travel surcharge: unchanged zone logic, driven by pincode ──
+  if(pin.length<6){
+    // No pincode — fall back to the place's km band so a quote is still possible
+    if(placeHit){
+      const pz=placeHit.km<=30?0:placeHit.km<=50?1:placeHit.km<=70?2:placeHit.km<=120?3:placeHit.km<=180?4:5;
+      if(pz===5){pr.innerHTML='<span class="chip cout">Outside service area — call for quote</span>';distChg=0;}
+      else{distChg=pz===0?0:cfg.dist[pz];const ex=distChg>0?` · +₹${distChg.toLocaleString('en-IN')} travel`:'';
+        pr.innerHTML=`<span class="chip ${ZC[pz]}">${ZL[pz]} · ~${placeHit.km} km${ex}</span>`;}
+    } else {
+      pr.innerHTML='<span class="chip cunk">Enter pincode or location for travel charge</span>';distChg=0;
+    }
+  }
   else if(z===-1){pr.innerHTML='<span class="chip cunk">Pincode not found</span>';distChg=0;}
   else if(z===5){pr.innerHTML='<span class="chip cout">Outside service area — call for quote</span>';distChg=0;}
   else{distChg=z===0?0:cfg.dist[z];const ex=distChg>0?` · +₹${distChg.toLocaleString('en-IN')} travel`:'';pr.innerHTML=`<span class="chip ${ZC[z]}">${ZL[z]}${ex}</span>`;}
+
+  // ── INTERNAL km, kept entirely separate from the surcharge above ──
+  resolveKm(z,placeHit);
   recalcAll();
 }
+function setKmOverride(v){kmOverride=Math.max(0,parseFloat(v)||0);calcDist();}
 
 // ═══════════════════════════════════════
 // HOUSE — ADD-ON STATE
@@ -764,7 +1029,7 @@ const A = {
   mat: {sOn:false,sCnt:1,dOn:false,dCnt:1,qOn:false,qCnt:1}
 };
 
-let hType=0, hFurnish=0, hRooms=4;
+let hType=0, hFurnish=0, hRooms=4, hCond=1;
 const DEEP_INCL = ['winStd','winLarge','balcony','fan','fixture','kitchen'];
 
 function ucHtml(key,val){
@@ -939,13 +1204,26 @@ function getHR(){
 function setHT(v,btn){hType=v;togSeg('ht-seg',btn);document.getElementById('h-fc').style.display=v===2?'none':'';buildAddons();calcHouse();}
 function setHF(v,btn){hFurnish=v;togSeg('hf-seg',btn);calcHouse();}
 function spinRoom(d){hRooms=Math.max(1,Math.min(20,hRooms+d));document.getElementById('h-rm').textContent=hRooms;calcHouse();}
+function setHC(v,btn){hCond=v;togSeg('hc-seg',btn);calcHouse();}
+function spinTeam(d){cfg.teamSize=Math.max(1,Math.min(20,(cfg.teamSize||4)+d));document.getElementById('h-team').textContent=cfg.teamSize;saveC();calcHouse();}
 
 function calcHouse(){
   const rate=getHR();
   document.getElementById('h-rl').textContent=`₹${rate} / sqft`;
   const sq=Math.max(0,parseFloat(document.getElementById('h-sqft').value)||0);
   const td=sq<=cfg.tierB?0:sq<=cfg.tierC?cfg.tierBD:cfg.tierCD, er=rate-td;
-  let base=sq*er; const isM=sq<cfg.minSqft&&base<cfg.minChg; if(isM)base=cfg.minChg;
+
+  // Furnishing index — post-construction has no furnishing choice, treat as unfurnished
+  const fkIdx=hType===2?0:hFurnish;
+  const minChgF=[cfg.minChgU,cfg.minChgS,cfg.minChgF][fkIdx];
+  const minSqF =[cfg.minSqftU,cfg.minSqftS,cfg.minSqftF][fkIdx];
+
+  // Unfurnished minimum billable area (0 = disabled) — customer-friendly
+  // alternative to a flat minimum charge.
+  let billSq=sq, minAreaApplied=false;
+  if(fkIdx===0&&cfg.minBillSqftU>0&&sq>0&&sq<cfg.minBillSqftU){billSq=cfg.minBillSqftU;minAreaApplied=true;}
+
+  let base=billSq*er; const isM=sq<minSqF&&base<minChgF; if(isM)base=minChgF;
   const expR=Math.round(sq/cfg.roomSqft), exR=Math.max(0,hRooms-expR), rSc=exR*cfg.roomChg;
   const isDeep=hType===1||hType===2||hType===3;
   let adT=0; const adRows=[];
@@ -983,14 +1261,23 @@ function calcHouse(){
   const grand=base+rSc+adT+distChg;
   const tn=['Regular','Deep clean','Post-construction','Move-in / out'];
   const fn=['Unfurnished','Semi-furnished','Fully furnished'];
-  const rows=[[isM?`Min. charge (${sq} sqft < ${cfg.minSqft})`:`${tn[hType]}${hType===2?'':' · '+fn[hFurnish]} · ${sq.toLocaleString()} sqft × ₹${er.toFixed(1)}`,fmt(base)]];
+  const baseLbl=isM
+    ?`Min. charge (${sq} sqft < ${minSqF})`
+    :minAreaApplied
+      ?`${tn[hType]} · ${fn[fkIdx]} · min. ${billSq.toLocaleString()} sqft billable × ₹${er.toFixed(1)}`
+      :`${tn[hType]}${hType===2?'':' · '+fn[hFurnish]} · ${sq.toLocaleString()} sqft × ₹${er.toFixed(1)}`;
+  const rows=[[baseLbl,fmt(base)]];
   if(rSc>0)rows.push([`Room surcharge (${exR} extra × ₹${cfg.roomChg})`,fmt(rSc)]);
   adRows.forEach(r=>rows.push(r));
   if(distChg>0)rows.push(['Travel surcharge',fmt(distChg)]);
   const bg=[`<span class="rb rb-t">${tier}</span>`];
   if(isM)bg.push('<span class="rb rb-m">Min. charge</span>');
+  if(minAreaApplied)bg.push('<span class="rb rb-m">Min. billable area</span>');
   if(distChg>0)bg.push(`<span class="rb rb-d">+₹${distChg.toLocaleString('en-IN')} travel</span>`);
   render('h-res',rows,grand,bg,'');
+
+  // ── INTERNAL: profitability + staff capacity (renders only in admin mode) ──
+  renderJobAnalysis({sq,fkIdx,er,base,rSc,adT,grand,isM,minAreaApplied});
 }
 
 // ═══════════════════════════════════════
@@ -1110,9 +1397,206 @@ function calcPW(){
   render('pw-res',resultRows,grand,bg,'High-pressure jet wash. Rate reduces as area increases. Chemical treatment on request.');
 }
 
+// ═══════════════════════════════════════════════════════════════
+// OPERATIONS & PROFITABILITY ENGINE  (INTERNAL — never customer-facing)
+//
+// Two independent calculations meet at one decision:
+//   A) WORKLOAD  = area × condition × cleaning type + extras  → days, hours
+//   B) ECONOMICS = final quote ÷ days − operating cost/day    → profit/day
+// Service-agnostic by design so sofa/tank/pressure-wash can adopt it later.
+// ═══════════════════════════════════════════════════════════════
+
+// Daily operating cost, derived from the configured monthly figures.
+// Scales automatically with team size — nothing here hard-codes 4 cleaners.
+function dailyOperatingCost(){
+  const wd=Math.max(1,cfg.workingDaysPerMonth||26);
+  const n=Math.max(1,cfg.teamSize||1);
+  const salary=n*((cfg.salaryPerWorkerMonth||0)/wd);
+  const accom=(cfg.accommodationMonth||0)/wd;
+  const gas=(cfg.gasMonth||0)/wd;
+  const elec=(cfg.electricityMonth||0)/wd;
+  const chem=cfg.chemicalsPerDay||0;
+  return {salary,accom,gas,elec,chem,fixed:salary+accom+gas+elec+chem};
+}
+
+// Sqft one cleaner covers per working day, by furnishing.
+function capacityPerWorker(fkIdx){
+  return [cfg.capUnfurnished,cfg.capSemi,cfg.capFurnished][fkIdx]||cfg.capFurnished;
+}
+
+// Converts a job into a single workload figure expressed in "equivalent sqft".
+// Extras (room surcharge + add-ons) are converted at the job's own ₹/sqft rate,
+// so an add-on worth ₹1,200 at ₹6/sqft counts as 200 sqft of extra work.
+function jobWorkload({sq,fkIdx,er,rSc,adT,type,cond}){
+  const cf=(cfg.condFactors||[])[cond]??1;
+  const tf=(cfg.typeFactors||[])[type]??1;
+  const extraSqft=er>0?(rSc+adT)/er:0;
+  return {workload:sq*cf*tf+extraSqft,cf,tf,extraSqft,areaPart:sq*cf*tf};
+}
+
+// Days + hours. A job only slightly over a day boundary is flagged as a
+// "stretch" rather than silently pushed into another full day.
+function jobSchedule(workload,fkIdx){
+  const perWorker=capacityPerWorker(fkIdx);
+  const perDay=Math.max(1,(cfg.teamSize||1)*perWorker);
+  const raw=workload/perDay;
+  const floorD=Math.floor(raw), over=raw-floorD;
+  const tol=(cfg.stretchTol||0)/100;
+  // Productivity implied by the capacity + planned-hours settings
+  const perPersonHour=perWorker/Math.max(1,cfg.plannedHours||9);
+  const personHours=perPersonHour>0?workload/perPersonHour:0;
+  const team=Math.max(1,cfg.teamSize||1);
+  const hrsFor=d=>personHours/team/Math.max(1,d);
+  // Only squeeze into fewer days if the shorter plan still respects the hard
+  // hours limit — a stretch must never produce an illegal working day.
+  const stretch=floorD>=1&&over>0&&over<=tol&&hrsFor(floorD)<=(cfg.maxHours||10);
+  const days=Math.max(1,stretch?floorD:Math.ceil(raw));
+  const hoursPerDay=hrsFor(days);
+  return {perWorker,perDay,raw,days,stretch,personHours,hoursPerDay};
+}
+
+// Economics for the job, given the ACTUAL final customer quote.
+function jobEconomics(quote,days,km){
+  const oc=dailyOperatingCost();
+  const vehRate=(cfg.vehCngKm||0)+(cfg.vehResKm||0);
+  const vehTotal=(km||0)*vehRate;
+  const vehPerDay=vehTotal/Math.max(1,days);          // one trip spread across the job
+  const calcDaily=oc.fixed+vehPerDay;
+  const effDaily=Math.max(calcDaily,cfg.minPlanCost||0);
+  const floored=effDaily>calcDaily;
+  const revPerDay=quote/Math.max(1,days);
+  const profitPerDay=revPerDay-effDaily;
+  return {oc,vehRate,vehTotal,vehPerDay,calcDaily,effDaily,floored,revPerDay,profitPerDay,
+    breakEvenQuote:effDaily*days,
+    targetQuote:(effDaily+(cfg.targetProfitDay||0))*days};
+}
+
+// Two independent verdicts, then one combined recommendation.
+function jobVerdict(econ,sched,ctx){
+  const p=econ.profitPerDay;
+  const profit=p>=(cfg.targetProfitDay||0)?'healthy':p>=(cfg.reviewProfitDay||0)?'review':'low';
+  let cap=sched.hoursPerDay<=(cfg.plannedHours||9)?'safe'
+         :sched.hoursPerDay<=(cfg.maxHours||10)?'tight':'over';
+  if(ctx.cond===3&&cap==='safe')cap='tight';   // very heavy always gets a human look
+
+  let key,txt,sub,cls;
+  if(cap==='over'&&profit==='low'){key='DO NOT ACCEPT AS PLANNED';cls='ja-r2';
+    sub='Too little profit and too much work for this team. Reprice and add manpower, or decline.';}
+  else if(cap==='over'){key='CONSIDER EXTRA STAFF';cls='ja-b';
+    sub='Profit is workable but the plan overloads the team. Add cleaners, add a day, or reprice.';}
+  else if(profit==='low'){key='REPRICE';cls='ja-a';
+    sub='Workload is manageable but this quote does not meet target economics.';}
+  else if(profit==='review'||cap==='tight'||sched.stretch){key='REVIEW';cls='ja-a';
+    sub='Borderline on profit or hours — worth an admin decision before confirming.';}
+  else{key='ACCEPT';cls='ja-g';sub='Healthy profit and a manageable workload for the current team.';}
+  return {profit,cap,key,sub,cls};
+}
+
+// ── Render (admin mode only) ──
+function renderJobAnalysis(q){
+  const box=document.getElementById('h-admin');
+  if(!box)return;
+  if(!adminMode){box.style.display='none';box.innerHTML='';return;}
+  box.style.display='';
+
+  const wl=jobWorkload({sq:q.sq,fkIdx:q.fkIdx,er:q.er,rSc:q.rSc,adT:q.adT,type:hType,cond:hCond});
+  const sched=jobSchedule(wl.workload,q.fkIdx);
+  const econ=jobEconomics(q.grand,sched.days,distKm);
+  const v=jobVerdict(econ,sched,{cond:hCond});
+
+  const fn=['Unfurnished','Semi-furnished','Fully furnished'];
+  const cn=['Very clean','Normal','Heavy','Very heavy'];
+  const tn=['Regular','Deep clean','Post-construction','Move-in / out'];
+  const pill=(k,cls,txt)=>`<div class="ja-p ${cls}"><span class="k">${k}</span><span>${txt}</span></div>`;
+  const CL={healthy:'ja-g',review:'ja-a',low:'ja-r2',safe:'ja-g',tight:'ja-a',over:'ja-r2'};
+  const PL={healthy:'HEALTHY',review:'BORDERLINE',low:'LOW'};
+  const SL={safe:'SAFE',tight:'TIGHT',over:'OVER CAPACITY'};
+
+  // Warnings
+  const warns=[];
+  if(distKm>(cfg.maxServiceKm||30))
+    warns.push(`<b>Outside current ${cfg.maxServiceKm} km service limit</b> — ${r0(distKm)} km. Review manually before accepting.`);
+  if(sched.stretch)
+    warns.push(`<b>Stretch plan.</b> Work is ~${Math.round((sched.raw-Math.floor(sched.raw))*100)}% over a clean ${sched.days}-day fit. Doable at ${sched.hoursPerDay.toFixed(1)} h/day, or schedule ${sched.days+1} days.`);
+  if(sched.hoursPerDay>(cfg.maxHours||10))
+    warns.push(`<b>Staff capacity warning.</b> ${sched.hoursPerDay.toFixed(1)} h/day exceeds the ${cfg.maxHours} h limit. Add a day, add cleaners, or reprice — do not simply extend the day.`);
+  if(hCond===3)
+    warns.push('<b>Very heavy condition</b> — manual review required. Inspect before confirming duration.');
+  else if(hCond===2)
+    warns.push('<b>Heavy condition</b> — verify duration and consider extra manpower.');
+  if(sched.days===1&&sched.raw*100<(cfg.smallJobPct||50))
+    warns.push(`<b>Small job</b> — uses only ~${Math.round(sched.raw*100)}% of a day's capacity. Consider pairing with another nearby job if the team still has room.`);
+  if(econ.profitPerDay<(cfg.targetProfitDay||0))
+    warns.push(`Quote for target profit: <b>${fmt(rnd50(econ.targetQuote))}</b> · break-even: <b>${fmt(rnd50(econ.breakEvenQuote))}</b>.`);
+
+  box.innerHTML=`
+  <div class="ja">
+    <div class="ja-hd">
+      <span class="ja-tit">Admin job analysis</span>
+      <span class="ja-priv">Internal only — not shown to customers</span>
+    </div>
+
+    <div class="ja-cols">
+      <div class="ja-sec">
+        <div class="ja-sl">Job summary</div>
+        <div class="ja-r"><span>Area</span><b>${q.sq.toLocaleString('en-IN')} sqft</b></div>
+        <div class="ja-r"><span>Furnishing</span><b>${fn[q.fkIdx]}</b></div>
+        <div class="ja-r"><span>Cleaning type</span><b>${tn[hType]}</b></div>
+        <div class="ja-r"><span>Condition</span><b>${cn[hCond]} (×${wl.cf})</b></div>
+        <div class="ja-r"><span>Team</span><b>${cfg.teamSize} cleaners</b></div>
+        <div class="ja-r"><span>Distance</span><b>${distKm?r0(distKm)+' km':'—'}</b></div>
+      </div>
+
+      <div class="ja-sec">
+        <div class="ja-sl">Work plan</div>
+        <div class="ja-r"><span>Capacity</span><b>${sched.perDay.toLocaleString('en-IN')} sqft/day</b></div>
+        <div class="ja-r"><span>Workload</span><b>${r0(wl.workload).toLocaleString('en-IN')} sqft-equiv.</b></div>
+        ${wl.extraSqft>1?`<div class="ja-r"><span>&nbsp;&nbsp;↳ from extras</span><b>+${r0(wl.extraSqft)} sqft-equiv.</b></div>`:''}
+        <div class="ja-r"><span>Estimated duration</span><b>${sched.days} day${sched.days>1?'s':''}${sched.stretch?' (stretch)':''}</b></div>
+        <div class="ja-r"><span>Hours/day</span><b>${sched.hoursPerDay.toFixed(1)} h (plan ${cfg.plannedHours} h)</b></div>
+        <div class="ja-r"><span>Total person-hours</span><b>${r0(sched.personHours)} h</b></div>
+      </div>
+    </div>
+
+    <div class="ja-sec">
+      <div class="ja-sl">Financials — estimated</div>
+      <div class="ja-cols">
+        <div>
+          <div class="ja-r"><span>Customer quote</span><b>${fmt(q.grand)}</b></div>
+          <div class="ja-r"><span>Revenue / day</span><b>${fmt(rnd50(econ.revPerDay))}</b></div>
+          <div class="ja-r"><span>Vehicle (${r0(distKm)} km × ₹${econ.vehRate})</span><b>${fmt(econ.vehTotal)}</b></div>
+        </div>
+        <div>
+          <div class="ja-r"><span>Direct cost / day</span><b>${fmt(rnd50(econ.calcDaily))}</b></div>
+          <div class="ja-r"><span>Cost applied / day</span><b>${fmt(rnd50(econ.effDaily))}${econ.floored?' (floor)':''}</b></div>
+          <div class="ja-r"><span>Break-even quote</span><b>${fmt(rnd50(econ.breakEvenQuote))}</b></div>
+        </div>
+      </div>
+      <div class="ja-r big"><span>Estimated profit / day</span><b>${fmt(rnd50(econ.profitPerDay))} approx.</b></div>
+    </div>
+
+    <div class="ja-st">
+      ${pill('Profit',CL[v.profit],PL[v.profit]+' — '+fmt(rnd50(econ.profitPerDay))+'/day')}
+      ${pill('Staff',CL[v.cap],SL[v.cap]+' — '+sched.hoursPerDay.toFixed(1)+' h/day × '+sched.days+' day'+(sched.days>1?'s':''))}
+    </div>
+
+    <div class="ja-rec ${v.cls}">${v.key}<small>${v.sub}</small></div>
+
+    ${warns.length?`<div class="ja-warn">${warns.map(w=>'• '+w).join('<br>')}</div>`:''}
+
+    <div class="ja-fine">
+      Estimated internal profitability — a planning tool, not an accounting statement.
+      Cost/day floors at ${fmt(cfg.minPlanCost)} (configured minimum planning cost).
+      Distance source: ${distKmSrc||'not set'}. Vehicle cost counts one round trip spread across the job.
+    </div>
+  </div>`;
+}
+
 // ═══════════════════════════════════════
 // UTILS
 // ═══════════════════════════════════════
+function r0(n){return Math.round(n);}
+function rnd50(n){return Math.round(n/50)*50;}   // avoid fake precision on estimates
 function fmt(n){return '₹'+Math.round(n).toLocaleString('en-IN');}
 function togSeg(sid,btn){document.querySelectorAll('#'+sid+' button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');}
 function showTab(id,btn){document.querySelectorAll('.svc').forEach(s=>s.classList.remove('on'));document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));document.getElementById('svc-'+id).classList.add('on');btn.classList.add('on');}
@@ -1124,9 +1608,36 @@ function recalcAll(){buildAddons();calcHouse();calcSofa();calcTank();calcPW();}
 // ═══════════════════════════════════════
 // ADMIN
 // ═══════════════════════════════════════
-function openAdmin(){document.getElementById('ov').classList.add('open');}
-function closeAdmin(){document.getElementById('ov').classList.remove('open');document.getElementById('lv').style.display='';document.getElementById('sv').style.display='none';document.getElementById('pw-in').value='';}
-function doLogin(){if(document.getElementById('pw-in').value===cfg.pw){document.getElementById('lv').style.display='none';document.getElementById('sv').style.display='';fillA();}else document.getElementById('lerr').style.display='block';}
+// NOTE (security): this password lives in client-side JS/localStorage on a static
+// site. It gates the UI only — it is NOT real authentication and anyone can read
+// it from the page source. See the implementation notes before treating the
+// internal cost/profit figures as private on a public URL.
+let adminMode=false;
+try{adminMode=sessionStorage.getItem('cwAdmin')==='1';}catch(e){}
+
+function applyAdminMode(){
+  document.querySelectorAll('.admin-only').forEach(el=>{el.style.display=adminMode?'':'none';});
+  const b=document.getElementById('adminBadge');
+  if(b)b.style.display=adminMode?'':'none';
+  const t=document.getElementById('h-team');if(t)t.textContent=cfg.teamSize;
+  calcHouse();
+}
+function exitAdmin(){
+  adminMode=false;
+  try{sessionStorage.removeItem('cwAdmin');}catch(e){}
+  applyAdminMode();
+}
+function openAdmin(){document.getElementById('ov').classList.add('open');if(adminMode){document.getElementById('lv').style.display='none';document.getElementById('sv').style.display='';fillA();}}
+function closeAdmin(){document.getElementById('ov').classList.remove('open');if(!adminMode){document.getElementById('lv').style.display='';document.getElementById('sv').style.display='none';}document.getElementById('pw-in').value='';}
+function doLogin(){
+  if(document.getElementById('pw-in').value===cfg.pw){
+    adminMode=true;
+    try{sessionStorage.setItem('cwAdmin','1');}catch(e){}
+    document.getElementById('lv').style.display='none';
+    document.getElementById('sv').style.display='';
+    fillA();applyAdminMode();
+  } else document.getElementById('lerr').style.display='block';
+}
 function fillA(){
   const s=(i,v)=>{const e=document.getElementById(i);if(e)e.value=v;};
   s('c-reg',cfg.reg);s('c-du',cfg.deep.u);s('c-ds',cfg.deep.s);s('c-df',cfg.deep.f);s('c-post',cfg.post);s('c-mu',cfg.movein.u);s('c-ms',cfg.movein.s);s('c-mf',cfg.movein.f);
@@ -1143,6 +1654,18 @@ function fillA(){
   s('c-pww0',(cfg.pwWSlab||[9])[0]);s('c-pww1',(cfg.pwWSlab||[,7.5])[1]);s('c-pww2',(cfg.pwWSlab||[,,6.5])[2]);s('c-pww3',(cfg.pwWSlab||[,,,6])[3]);
   s('c-pwm',cfg.pwMin);
   s('c-d1',cfg.dist[1]);s('c-d2',cfg.dist[2]);s('c-d3',cfg.dist[3]);s('c-d4',cfg.dist[4]);s('c-d5',cfg.dist[5]);
+  // ── operations & profitability ──
+  s('c-team',cfg.teamSize);s('c-capu',cfg.capUnfurnished);s('c-caps',cfg.capSemi);s('c-capf',cfg.capFurnished);
+  s('c-plh',cfg.plannedHours);s('c-mxh',cfg.maxHours);s('c-stol',cfg.stretchTol);
+  s('c-cf0',cfg.condFactors[0]);s('c-cf1',cfg.condFactors[1]);s('c-cf2',cfg.condFactors[2]);s('c-cf3',cfg.condFactors[3]);
+  s('c-tf0',cfg.typeFactors[0]);s('c-tf1',cfg.typeFactors[1]);s('c-tf2',cfg.typeFactors[2]);s('c-tf3',cfg.typeFactors[3]);
+  s('c-sal',cfg.salaryPerWorkerMonth);s('c-wdm',cfg.workingDaysPerMonth);s('c-chem',cfg.chemicalsPerDay);
+  s('c-acc',cfg.accommodationMonth);s('c-gas',cfg.gasMonth);s('c-ele',cfg.electricityMonth);
+  s('c-vcng',cfg.vehCngKm);s('c-vres',cfg.vehResKm);s('c-mpc',cfg.minPlanCost);
+  s('c-tpd',cfg.targetProfitDay);s('c-rpd',cfg.reviewProfitDay);s('c-msk',cfg.maxServiceKm);s('c-sjp',cfg.smallJobPct);
+  s('c-base',cfg.baseLocation);
+  s('c-mcu',cfg.minChgU);s('c-mcs',cfg.minChgS);s('c-mcf',cfg.minChgF);
+  s('c-msu',cfg.minSqftU);s('c-mss',cfg.minSqftS);s('c-msf',cfg.minSqftF);s('c-mbu',cfg.minBillSqftU);
 }
 function saveCfg(){
   const g=(i,fb)=>{const e=document.getElementById(i);return e?(parseFloat(e.value)||fb):fb;};
@@ -1161,13 +1684,29 @@ function saveCfg(){
   cfg.pwWSlab=[g('c-pww0',9),g('c-pww1',7.5),g('c-pww2',6.5),g('c-pww3',6)];
   cfg.pwMin=gi('c-pwm',2000);
   cfg.dist=[0,gi('c-d1',200),gi('c-d2',400),gi('c-d3',700),gi('c-d4',1000),gi('c-d5',0)];
+  // ── operations & profitability ──
+  cfg.teamSize=Math.max(1,gi('c-team',4));
+  cfg.capUnfurnished=gi('c-capu',450);cfg.capSemi=gi('c-caps',400);cfg.capFurnished=gi('c-capf',375);
+  cfg.plannedHours=g('c-plh',9);cfg.maxHours=g('c-mxh',10);cfg.stretchTol=g('c-stol',15);
+  cfg.condFactors=[g('c-cf0',0.9),g('c-cf1',1),g('c-cf2',1.25),g('c-cf3',1.5)];
+  cfg.typeFactors=[g('c-tf0',0.85),g('c-tf1',1),g('c-tf2',1.35),g('c-tf3',1.1)];
+  cfg.salaryPerWorkerMonth=gi('c-sal',23000);cfg.workingDaysPerMonth=Math.max(1,gi('c-wdm',26));cfg.chemicalsPerDay=gi('c-chem',150);
+  cfg.accommodationMonth=gi('c-acc',7000);cfg.gasMonth=gi('c-gas',1800);cfg.electricityMonth=gi('c-ele',500);
+  cfg.vehCngKm=g('c-vcng',5);cfg.vehResKm=g('c-vres',2);cfg.minPlanCost=gi('c-mpc',5000);
+  cfg.targetProfitDay=gi('c-tpd',3000);cfg.reviewProfitDay=gi('c-rpd',2000);
+  cfg.maxServiceKm=gi('c-msk',30);cfg.smallJobPct=gi('c-sjp',50);
+  const bl=document.getElementById('c-base')?.value;if(bl!==undefined&&bl!=='')cfg.baseLocation=bl;
+  cfg.minChgU=gi('c-mcu',6000);cfg.minChgS=gi('c-mcs',6000);cfg.minChgF=gi('c-mcf',8000);
+  cfg.minSqftU=gi('c-msu',1000);cfg.minSqftS=gi('c-mss',1000);cfg.minSqftF=gi('c-msf',1400);
+  cfg.minBillSqftU=parseInt(document.getElementById('c-mbu')?.value)||0;
   const np=document.getElementById('c-pw')?.value;if(np)cfg.pw=np;
   saveC();const m=document.getElementById('svm');m.classList.add('show');setTimeout(()=>m.classList.remove('show'),2000);
+  const t=document.getElementById('h-team');if(t)t.textContent=cfg.teamSize;
   recalcAll();
 }
-function resetDef(){if(confirm('Reset all rates to defaults?')){cfg=JSON.parse(JSON.stringify(DEF));saveC();fillA();recalcAll();}}
+function resetDef(){if(confirm('Reset all rates to defaults?')){cfg=JSON.parse(JSON.stringify(DEF));saveC();fillA();applyAdminMode();recalcAll();}}
 
-window.addEventListener('DOMContentLoaded',()=>recalcAll());
+window.addEventListener('DOMContentLoaded',()=>{applyAdminMode();recalcAll();});
 </script>
 
 <script>

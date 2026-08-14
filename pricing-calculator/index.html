@@ -241,13 +241,28 @@ input:focus{border-color:var(--cg);}
 .ja-r.big b{font-size:17px;font-weight:800;}
 .ja-st{display:flex;flex-direction:column;gap:7px;margin-top:12px;}
 .ja-p{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:var(--rads);font-size:12.5px;font-weight:600;border-left:3px solid;}
-.ja-p .k{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.72;min-width:64px;}
+.ja-p .k{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.72;min-width:104px;flex-shrink:0;}
+.ja-p .d{font-size:11px;line-height:1;margin-right:2px;flex-shrink:0;}
 .ja-g{background:rgba(34,160,84,.16);border-color:#28B463;color:#8DE8AE;}
 .ja-a{background:rgba(245,166,35,.15);border-color:#F5A623;color:#FBD38D;}
 .ja-r2{background:rgba(216,64,64,.16);border-color:#E05252;color:#FCA5A5;}
 .ja-b{background:rgba(59,130,190,.16);border-color:#4A9BD1;color:#9DCBEA;}
-.ja-rec{margin-top:12px;padding:12px 14px;border-radius:var(--rads);font-size:13.5px;font-weight:800;letter-spacing:.01em;border-left:4px solid;}
+/* profit hero — the number the admin is actually here for */
+.ja-hero{margin-top:14px;border-radius:var(--rad);padding:16px 20px;display:flex;flex-direction:column;gap:2px;border:1px solid;}
+.ja-hero-l{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;opacity:.8;}
+.ja-hero-v{font-size:clamp(34px,7vw,46px);font-weight:800;line-height:1.05;letter-spacing:-.02em;}
+.ja-hero-s{font-size:11.5px;opacity:.72;margin-top:3px;line-height:1.5;}
+.ja-hero.ja-g{background:rgba(34,160,84,.18);border-color:rgba(40,180,99,.55);color:#7BE8A6;}
+.ja-hero.ja-a{background:rgba(245,166,35,.16);border-color:rgba(245,166,35,.5);color:#FBD38D;}
+.ja-hero.ja-r2{background:rgba(216,64,64,.18);border-color:rgba(224,82,82,.55);color:#FCA5A5;}
+.ja-rec{margin-top:12px;padding:12px 14px;border-radius:var(--rads);font-size:15px;font-weight:800;letter-spacing:.01em;border-left:4px solid;}
+.ja-rec-k{display:block;font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;opacity:.65;margin-bottom:3px;}
 .ja-rec small{display:block;font-size:11.5px;font-weight:500;margin-top:4px;opacity:.85;letter-spacing:0;line-height:1.5;}
+.ja-det{margin-top:12px;border-top:1px solid rgba(255,255,255,.09);padding-top:10px;}
+.ja-det summary{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6C818A;cursor:pointer;list-style:none;}
+.ja-det summary::-webkit-details-marker{display:none;}
+.ja-det summary::before{content:"▸ ";}
+.ja-det[open] summary::before{content:"▾ ";}
 .ja-warn{margin-top:10px;background:rgba(245,166,35,.13);border:1px solid rgba(245,166,35,.4);border-radius:var(--rads);padding:9px 12px;font-size:11.5px;color:#FBD38D;line-height:1.6;}
 .ja-warn b{color:#FFD9A0;}
 .ja-fine{font-size:10.5px;color:#5E727A;margin-top:11px;line-height:1.55;}
@@ -351,6 +366,7 @@ input:focus{border-color:var(--cg);}
       </div>
       <div style="display:flex;align-items:center;gap:8px;">
         <span id="adminBadge" style="display:none;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;background:#1B2A30;color:#7FB2BE;border-radius:99px;padding:5px 12px;">Admin mode</span>
+        <button class="abtn admin-only" id="jumpAnalysis" style="display:none;border-color:#1B2A30;color:#106172;font-weight:700;" onclick="scrollToAnalysis()">↓ Job analysis</button>
         <button class="abtn" onclick="openAdmin()">⚙ Edit rates &amp; business rules</button>
       </div>
     </div>
@@ -1507,7 +1523,7 @@ function renderJobAnalysis(q){
   const fn=['Unfurnished','Semi-furnished','Fully furnished'];
   const cn=['Very clean','Normal','Heavy','Very heavy'];
   const tn=['Regular','Deep clean','Post-construction','Move-in / out'];
-  const pill=(k,cls,txt)=>`<div class="ja-p ${cls}"><span class="k">${k}</span><span>${txt}</span></div>`;
+  const pill=(k,cls,dot,txt)=>`<div class="ja-p ${cls}"><span class="k">${k}</span><span class="d">${dot}</span><span>${txt}</span></div>`;
   const CL={healthy:'ja-g',review:'ja-a',low:'ja-r2',safe:'ja-g',tight:'ja-a',over:'ja-r2'};
   const PL={healthy:'HEALTHY',review:'BORDERLINE',low:'LOW'};
   const SL={safe:'SAFE',tight:'TIGHT',over:'OVER CAPACITY'};
@@ -1529,6 +1545,8 @@ function renderJobAnalysis(q){
   if(econ.profitPerDay<(cfg.targetProfitDay||0))
     warns.push(`Quote for target profit: <b>${fmt(rnd50(econ.targetQuote))}</b> · break-even: <b>${fmt(rnd50(econ.breakEvenQuote))}</b>.`);
 
+  const DOT={healthy:'🟢',review:'🟡',low:'🔴',safe:'🟢',tight:'🟡',over:'🔴'};
+
   box.innerHTML=`
   <div class="ja">
     <div class="ja-hd">
@@ -1538,56 +1556,66 @@ function renderJobAnalysis(q){
 
     <div class="ja-cols">
       <div class="ja-sec">
-        <div class="ja-sl">Job summary</div>
-        <div class="ja-r"><span>Area</span><b>${q.sq.toLocaleString('en-IN')} sqft</b></div>
-        <div class="ja-r"><span>Furnishing</span><b>${fn[q.fkIdx]}</b></div>
-        <div class="ja-r"><span>Cleaning type</span><b>${tn[hType]}</b></div>
-        <div class="ja-r"><span>Condition</span><b>${cn[hCond]} (×${wl.cf})</b></div>
-        <div class="ja-r"><span>Team</span><b>${cfg.teamSize} cleaners</b></div>
-        <div class="ja-r"><span>Distance</span><b>${distKm?r0(distKm)+' km':'—'}</b></div>
+        <div class="ja-sl">Job &amp; work plan</div>
+        <div class="ja-r"><span>Customer quote</span><b>${fmt(q.grand)}</b></div>
+        <div class="ja-r"><span>Estimated days</span><b>${sched.days} day${sched.days>1?'s':''}${sched.stretch?' (stretch)':''}</b></div>
+        <div class="ja-r"><span>Team size</span><b>${cfg.teamSize} cleaners</b></div>
+        <div class="ja-r"><span>Estimated capacity / day</span><b>${sched.perDay.toLocaleString('en-IN')} sqft</b></div>
+        <div class="ja-r"><span>Estimated work hours / day</span><b>${sched.hoursPerDay.toFixed(1)} h</b></div>
       </div>
 
       <div class="ja-sec">
-        <div class="ja-sl">Work plan</div>
-        <div class="ja-r"><span>Capacity</span><b>${sched.perDay.toLocaleString('en-IN')} sqft/day</b></div>
-        <div class="ja-r"><span>Workload</span><b>${r0(wl.workload).toLocaleString('en-IN')} sqft-equiv.</b></div>
-        ${wl.extraSqft>1?`<div class="ja-r"><span>&nbsp;&nbsp;↳ from extras</span><b>+${r0(wl.extraSqft)} sqft-equiv.</b></div>`:''}
-        <div class="ja-r"><span>Estimated duration</span><b>${sched.days} day${sched.days>1?'s':''}${sched.stretch?' (stretch)':''}</b></div>
-        <div class="ja-r"><span>Hours/day</span><b>${sched.hoursPerDay.toFixed(1)} h (plan ${cfg.plannedHours} h)</b></div>
-        <div class="ja-r"><span>Total person-hours</span><b>${r0(sched.personHours)} h</b></div>
+        <div class="ja-sl">Cost &amp; revenue — per working day</div>
+        <div class="ja-r"><span>Direct cost / day</span><b>${fmt(rnd50(econ.calcDaily))}</b></div>
+        <div class="ja-r"><span>Cost applied / day</span><b>${fmt(rnd50(econ.effDaily))}${econ.floored?' (floor)':''}</b></div>
+        <div class="ja-r"><span>Revenue / day</span><b>${fmt(rnd50(econ.revPerDay))}</b></div>
+        <div class="ja-r"><span>Break-even quote</span><b>${fmt(rnd50(econ.breakEvenQuote))}</b></div>
+        <div class="ja-r"><span>Target quote for ${fmt(cfg.targetProfitDay)}/day</span><b>${fmt(rnd50(econ.targetQuote))}</b></div>
       </div>
     </div>
 
-    <div class="ja-sec">
-      <div class="ja-sl">Financials — estimated</div>
-      <div class="ja-cols">
-        <div>
-          <div class="ja-r"><span>Customer quote</span><b>${fmt(q.grand)}</b></div>
-          <div class="ja-r"><span>Revenue / day</span><b>${fmt(rnd50(econ.revPerDay))}</b></div>
-          <div class="ja-r"><span>Vehicle (${r0(distKm)} km × ₹${econ.vehRate})</span><b>${fmt(econ.vehTotal)}</b></div>
-        </div>
-        <div>
-          <div class="ja-r"><span>Direct cost / day</span><b>${fmt(rnd50(econ.calcDaily))}</b></div>
-          <div class="ja-r"><span>Cost applied / day</span><b>${fmt(rnd50(econ.effDaily))}${econ.floored?' (floor)':''}</b></div>
-          <div class="ja-r"><span>Break-even quote</span><b>${fmt(rnd50(econ.breakEvenQuote))}</b></div>
-        </div>
-      </div>
-      <div class="ja-r big"><span>Estimated profit / day</span><b>${fmt(rnd50(econ.profitPerDay))} approx.</b></div>
+    <div class="ja-hero ${CL[v.profit]}">
+      <span class="ja-hero-l">Estimated profit / day</span>
+      <span class="ja-hero-v">${fmt(rnd50(econ.profitPerDay))}</span>
+      <span class="ja-hero-s">approx. · ${sched.days} day${sched.days>1?'s':''} × ${fmt(rnd50(econ.revPerDay))} revenue − ${fmt(rnd50(econ.effDaily))} cost</span>
     </div>
 
     <div class="ja-st">
-      ${pill('Profit',CL[v.profit],PL[v.profit]+' — '+fmt(rnd50(econ.profitPerDay))+'/day')}
-      ${pill('Staff',CL[v.cap],SL[v.cap]+' — '+sched.hoursPerDay.toFixed(1)+' h/day × '+sched.days+' day'+(sched.days>1?'s':''))}
+      ${pill('Profit status',CL[v.profit],DOT[v.profit],PL[v.profit])}
+      ${pill('Staff capacity',CL[v.cap],DOT[v.cap],SL[v.cap])}
     </div>
 
-    <div class="ja-rec ${v.cls}">${v.key}<small>${v.sub}</small></div>
+    <div class="ja-rec ${v.cls}"><span class="ja-rec-k">Recommended action</span>${v.key}<small>${v.sub}</small></div>
 
     ${warns.length?`<div class="ja-warn">${warns.map(w=>'• '+w).join('<br>')}</div>`:''}
+
+    <details class="ja-det">
+      <summary>Workload &amp; cost breakdown</summary>
+      <div class="ja-cols" style="margin-top:8px;">
+        <div>
+          <div class="ja-r"><span>Area</span><b>${q.sq.toLocaleString('en-IN')} sqft</b></div>
+          <div class="ja-r"><span>Furnishing</span><b>${fn[q.fkIdx]}</b></div>
+          <div class="ja-r"><span>Cleaning type</span><b>${tn[hType]} (×${wl.tf})</b></div>
+          <div class="ja-r"><span>Condition</span><b>${cn[hCond]} (×${wl.cf})</b></div>
+          <div class="ja-r"><span>Workload</span><b>${r0(wl.workload).toLocaleString('en-IN')} sqft-equiv.</b></div>
+          ${wl.extraSqft>1?`<div class="ja-r"><span>&nbsp;&nbsp;↳ from extras</span><b>+${r0(wl.extraSqft)} sqft-equiv.</b></div>`:''}
+          <div class="ja-r"><span>Total person-hours</span><b>${r0(sched.personHours)} h</b></div>
+        </div>
+        <div>
+          <div class="ja-r"><span>Salary (${cfg.teamSize} × ₹${cfg.salaryPerWorkerMonth.toLocaleString('en-IN')}/${cfg.workingDaysPerMonth}d)</span><b>${fmt(econ.oc.salary)}</b></div>
+          <div class="ja-r"><span>Accommodation</span><b>${fmt(econ.oc.accom)}</b></div>
+          <div class="ja-r"><span>Gas + electricity</span><b>${fmt(econ.oc.gas+econ.oc.elec)}</b></div>
+          <div class="ja-r"><span>Chemicals</span><b>${fmt(econ.oc.chem)}</b></div>
+          <div class="ja-r"><span>Vehicle (${r0(distKm)} km × ₹${econ.vehRate})</span><b>${fmt(econ.vehTotal)}</b></div>
+          <div class="ja-r"><span>Distance source</span><b>${distKmSrc||'not set'}</b></div>
+        </div>
+      </div>
+    </details>
 
     <div class="ja-fine">
       Estimated internal profitability — a planning tool, not an accounting statement.
       Cost/day floors at ${fmt(cfg.minPlanCost)} (configured minimum planning cost).
-      Distance source: ${distKmSrc||'not set'}. Vehicle cost counts one round trip spread across the job.
+      Vehicle cost counts one round trip spread across the job.
     </div>
   </div>`;
 }
@@ -1636,7 +1664,18 @@ function doLogin(){
     document.getElementById('lv').style.display='none';
     document.getElementById('sv').style.display='';
     fillA();applyAdminMode();
+    // Land the admin on the analysis they just unlocked, not on the settings
+    // form 1,400px above it. Without this the panel renders off-screen and
+    // looks like it never appeared.
+    closeAdmin();
+    showTab('house',document.querySelector('.tab'));
+    setTimeout(scrollToAnalysis,60);
   } else document.getElementById('lerr').style.display='block';
+}
+function scrollToAnalysis(){
+  const el=document.getElementById('h-admin');
+  if(!el||!adminMode)return;
+  el.scrollIntoView({behavior:'smooth',block:'center'});
 }
 function fillA(){
   const s=(i,v)=>{const e=document.getElementById(i);if(e)e.value=v;};

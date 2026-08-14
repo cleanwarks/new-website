@@ -240,7 +240,7 @@ input:focus{border-color:var(--cg);}
 .ja-r.big{font-size:14px;padding-top:7px;}
 .ja-r.big b{font-size:17px;font-weight:800;}
 .ja-st{display:flex;flex-direction:column;gap:7px;margin-top:12px;}
-.ja-p{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:var(--rads);font-size:12.5px;font-weight:600;border-left:3px solid;}
+.ja-p{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:var(--rads);font-size:12.5px;font-weight:600;border-left:3px solid;flex-wrap:wrap;line-height:1.5;}
 .ja-p .k{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.72;min-width:104px;flex-shrink:0;}
 .ja-p .d{font-size:11px;line-height:1;margin-right:2px;flex-shrink:0;}
 .ja-g{background:rgba(34,160,84,.16);border-color:#28B463;color:#8DE8AE;}
@@ -886,7 +886,11 @@ const DEF = {
   pw: 'cleanwarks2025',
   reg:4, deep:{u:5,s:5.5,f:6}, post:6.5, movein:{u:5,s:5.5,f:6},
   minChg:6000, minSqft:1000,
-  tierB:2500, tierBD:0.5, tierC:4000, tierCD:1,
+  // Volume discounts default to 0: the agreed business model is a FLAT rate per
+  // sqft (2,700 x ₹6 = ₹16,200). Set these above 0 only to deliberately offer a
+  // large-job discount — the admin panel shows the effect on every quote.
+  tierB:2500, tierBD:0, tierC:4000, tierCD:0,
+  modelVer:2,
   roomSqft:160, roomChg:450,
   winStd:100, winLarge:150,
   balcony:350, fan:80, fixture:50, acUnit:400,
@@ -957,6 +961,16 @@ function loadC(){
   if(c.minSqft!==undefined){
     if(c.minSqftU===undefined)c.minSqftU=c.minSqft;
     if(c.minSqftS===undefined)c.minSqftS=c.minSqft;
+  }
+  // ── Model v2 migration (one time) ────────────────────────────────────────
+  // Older configs carried a volume discount that silently cut the rate on jobs
+  // over 2,500 sqft (2,700 sqft billed at ₹5.50 instead of ₹6.00, -₹1,350).
+  // The agreed model is a flat rate, so align once. Re-enter a discount in
+  // Admin > Pricing rules if a large-job discount is ever wanted deliberately.
+  if(c.modelVer===undefined){
+    c.prevTierBD=c.tierBD; c.prevTierCD=c.tierCD;   // kept so the old values are recoverable
+    c.tierBD=0; c.tierCD=0;
+    c.modelVer=2;
   }
   if(mergeDefaults(c,DEF))localStorage.setItem('cw6',JSON.stringify(c));
   return c;
@@ -1496,7 +1510,11 @@ function jobSchedule(workload,fkIdx){
   const stretch=floorD>=1&&over>0&&over<=tol&&hrsFor(floorD)<=(cfg.maxHours||10);
   const days=Math.max(1,stretch?floorD:Math.ceil(raw));
   const hoursPerDay=hrsFor(days);
-  return {perWorker,perDay,raw,days,stretch,personHours,hoursPerDay};
+  // Planned workload actually carried each day, and how that compares to the
+  // team's normal sqft/day. This — not the day count — is what "capacity" means.
+  const perDayLoad=workload/days;
+  const util=perDay>0?perDayLoad/perDay:0;
+  return {perWorker,perDay,raw,days,stretch,personHours,hoursPerDay,perDayLoad,util};
 }
 
 // Economics for the job, given the ACTUAL final customer quote.
@@ -1515,24 +1533,32 @@ function jobEconomics(quote,days,km){
     targetQuote:(effDaily+(cfg.targetProfitDay||0))*days};
 }
 
-// Two independent verdicts, then one combined recommendation.
-function jobVerdict(econ,sched,ctx){
+// Two INDEPENDENT verdicts, then one combined recommendation.
+// Profit is judged purely on ₹/day. Capacity is judged purely on workload/day
+// against the team's normal sqft/day. Neither one rewrites the other, and a job
+// is never marked "tight" merely for spanning two days.
+function jobVerdict(econ,sched){
   const p=econ.profitPerDay;
-  const profit=p>=(cfg.targetProfitDay||0)?'healthy':p>=(cfg.reviewProfitDay||0)?'review':'low';
-  let cap=sched.hoursPerDay<=(cfg.plannedHours||9)?'safe'
-         :sched.hoursPerDay<=(cfg.maxHours||10)?'tight':'over';
-  if(ctx.cond===3&&cap==='safe')cap='tight';   // very heavy always gets a human look
+  const profit = p>=(cfg.targetProfitDay||0) ? 'healthy'
+               : p>=(cfg.reviewProfitDay||0) ? 'review' : 'low';
 
-  let key,txt,sub,cls;
-  if(cap==='over'&&profit==='low'){key='DO NOT ACCEPT AS PLANNED';cls='ja-r2';
-    sub='Too little profit and too much work for this team. Reprice and add manpower, or decline.';}
-  else if(cap==='over'){key='CONSIDER EXTRA STAFF';cls='ja-b';
-    sub='Profit is workable but the plan overloads the team. Add cleaners, add a day, or reprice.';}
-  else if(profit==='low'){key='REPRICE';cls='ja-a';
-    sub='Workload is manageable but this quote does not meet target economics.';}
-  else if(profit==='review'||cap==='tight'||sched.stretch){key='REVIEW';cls='ja-a';
-    sub='Borderline on profit or hours — worth an admin decision before confirming.';}
-  else{key='ACCEPT';cls='ja-g';sub='Healthy profit and a manageable workload for the current team.';}
+  const tol=1+((cfg.stretchTol||0)/100);
+  let cap = sched.util<=1 ? 'safe' : sched.util<=tol ? 'tight' : 'over';
+  if(sched.hoursPerDay>(cfg.maxHours||10))cap='over';   // hard hours ceiling
+
+  // Section 17 matrix — profit first, capacity second.
+  const M={
+    'healthy|safe' :['ACCEPT','ja-g','Healthy profit and workload within normal capacity. Good job to take.'],
+    'healthy|tight':['REVIEW — ACCEPT WITH CAUTION','ja-a','Profit is healthy but the days are near full capacity. Confirm the team is comfortable.'],
+    'healthy|over' :['ADD STAFF / EXTEND DAYS / REPRICE','ja-b','Profit is healthy but the plan overloads the team. Add cleaners or another day.'],
+    'review|safe'  :['REVIEW — BORDERLINE PROFIT','ja-a','Workload is fine; profit is under target. Consider repricing.'],
+    'review|tight' :['REVIEW','ja-a','Borderline on both profit and capacity — worth a decision before confirming.'],
+    'review|over'  :['ADD STAFF / EXTEND DAYS / REPRICE','ja-b','Profit is borderline and the plan overloads the team.'],
+    'low|safe'     :['REPRICE','ja-a','Workload is comfortable but this quote does not meet target economics.'],
+    'low|tight'    :['REPRICE','ja-a','Profit is low and the days are near full capacity.'],
+    'low|over'     :['DO NOT ACCEPT AS CURRENTLY PLANNED','ja-r2','Too little profit and too much work. Reprice and add manpower, or decline.']
+  };
+  const [key,cls,sub]=M[profit+'|'+cap];
   return {profit,cap,key,sub,cls};
 }
 
@@ -1551,7 +1577,7 @@ function renderJobAnalysis(q){
   const wl=jobWorkload({sq:q.sq,fkIdx:q.fkIdx,er:q.er,rSc:q.rSc,adT:q.adT,type:hType,cond:hCond});
   const sched=jobSchedule(wl.workload,q.fkIdx);
   const econ=jobEconomics(q.grand,sched.days,distKm);
-  const v=jobVerdict(econ,sched,{cond:hCond});
+  const v=jobVerdict(econ,sched);
 
   const fn=['Unfurnished','Semi-furnished','Fully furnished'];
   const cn=['Very clean','Normal','Heavy','Very heavy'];
@@ -1563,6 +1589,12 @@ function renderJobAnalysis(q){
 
   // Warnings
   const warns=[];
+  // A volume discount quietly lowers the ₹/sqft on big jobs — never let that be invisible.
+  const listRate=getHR();
+  if(listRate-q.er>0.001){
+    warns.push(`<b>Volume discount active</b> — billed at ₹${q.er.toFixed(2)}/sqft instead of ₹${listRate.toFixed(2)}. `
+      +`That is <b>${fmt((listRate-q.er)*q.sq)}</b> off this quote. Clear it in Admin › Pricing rules (Tier B/C discount) to bill the flat rate.`);
+  }
   if(distKm>(cfg.maxServiceKm||30))
     warns.push(`<b>Outside current ${cfg.maxServiceKm} km service limit</b> — ${r0(distKm)} km. Review manually before accepting.`);
   if(sched.stretch)
@@ -1593,7 +1625,8 @@ function renderJobAnalysis(q){
         <div class="ja-r"><span>Customer quote</span><b>${fmt(q.grand)}</b></div>
         <div class="ja-r"><span>Estimated days</span><b>${sched.days} day${sched.days>1?'s':''}${sched.stretch?' (stretch)':''}</b></div>
         <div class="ja-r"><span>Team size</span><b>${cfg.teamSize} cleaners</b></div>
-        <div class="ja-r"><span>Estimated capacity / day</span><b>${sched.perDay.toLocaleString('en-IN')} sqft</b></div>
+        <div class="ja-r"><span>Normal capacity / day</span><b>${sched.perDay.toLocaleString('en-IN')} sqft</b></div>
+        <div class="ja-r"><span>Planned workload / day</span><b>${r0(sched.perDayLoad).toLocaleString('en-IN')} sqft (${Math.round(sched.util*100)}%)</b></div>
         <div class="ja-r"><span>Estimated work hours / day</span><b>${sched.hoursPerDay.toFixed(1)} h</b></div>
       </div>
 
@@ -1614,8 +1647,8 @@ function renderJobAnalysis(q){
     </div>
 
     <div class="ja-st">
-      ${pill('Profit status',CL[v.profit],DOT[v.profit],PL[v.profit])}
-      ${pill('Staff capacity',CL[v.cap],DOT[v.cap],SL[v.cap])}
+      ${pill('Profit status',CL[v.profit],DOT[v.profit],PL[v.profit]+' &nbsp;<span style="opacity:.6;font-weight:600;">— target ≥'+fmt(cfg.targetProfitDay)+' · borderline '+fmt(cfg.reviewProfitDay)+'–'+fmt(cfg.targetProfitDay-1)+' · low &lt;'+fmt(cfg.reviewProfitDay)+'</span>')}
+      ${pill('Staff capacity',CL[v.cap],DOT[v.cap],SL[v.cap]+' &nbsp;<span style="opacity:.6;font-weight:600;">— '+r0(sched.perDayLoad).toLocaleString('en-IN')+' of '+sched.perDay.toLocaleString('en-IN')+' sqft/day</span>')}
     </div>
 
     <div class="ja-rec ${v.cls}"><span class="ja-rec-k">Recommended action</span>${v.key}<small>${v.sub}</small></div>
@@ -1635,12 +1668,25 @@ function renderJobAnalysis(q){
           <div class="ja-r"><span>Total person-hours</span><b>${r0(sched.personHours)} h</b></div>
         </div>
         <div>
-          <div class="ja-r"><span>Salary (${cfg.teamSize} × ₹${cfg.salaryPerWorkerMonth.toLocaleString('en-IN')}/${cfg.workingDaysPerMonth}d)</span><b>${fmt(econ.oc.salary)}</b></div>
-          <div class="ja-r"><span>Accommodation</span><b>${fmt(econ.oc.accom)}</b></div>
-          <div class="ja-r"><span>Gas + electricity</span><b>${fmt(econ.oc.gas+econ.oc.elec)}</b></div>
-          <div class="ja-r"><span>Chemicals</span><b>${fmt(econ.oc.chem)}</b></div>
-          <div class="ja-r"><span>Vehicle (${r0(distKm)} km × ₹${econ.vehRate})</span><b>${fmt(econ.vehTotal)}</b></div>
+          <div class="ja-r"><span>Salary / day (${cfg.teamSize} × ₹${cfg.salaryPerWorkerMonth.toLocaleString('en-IN')}/${cfg.workingDaysPerMonth}d)</span><b>${fmt(econ.oc.salary)}</b></div>
+          <div class="ja-r"><span>Accommodation / day</span><b>${fmt(econ.oc.accom)}</b></div>
+          <div class="ja-r"><span>Gas + electricity / day</span><b>${fmt(econ.oc.gas+econ.oc.elec)}</b></div>
+          <div class="ja-r"><span>Chemicals / day</span><b>${fmt(econ.oc.chem)}</b></div>
+          <div class="ja-r"><span>Vehicle, whole job (${r0(distKm)} km × ₹${econ.vehRate})</span><b>${fmt(econ.vehTotal)}</b></div>
           <div class="ja-r"><span>Distance source</span><b>${distKmSrc||'not set'}</b></div>
+        </div>
+      </div>
+      <div class="ja-sl" style="margin-top:12px;">Whole-job reconciliation</div>
+      <div class="ja-cols">
+        <div>
+          <div class="ja-r"><span>Total revenue</span><b>${fmt(q.grand)}</b></div>
+          <div class="ja-r"><span>Total cost (${sched.days} × ${fmt(rnd50(econ.effDaily))})</span><b>${fmt(econ.effDaily*sched.days)}</b></div>
+          <div class="ja-r"><span>Total job profit</span><b>${fmt(q.grand-econ.effDaily*sched.days)}</b></div>
+        </div>
+        <div>
+          <div class="ja-r"><span>Method A: total profit ÷ ${sched.days}</span><b>${fmt((q.grand-econ.effDaily*sched.days)/sched.days)}</b></div>
+          <div class="ja-r"><span>Method B: revenue/day − cost/day</span><b>${fmt(econ.revPerDay-econ.effDaily)}</b></div>
+          <div class="ja-r"><span>Reconciles</span><b>${Math.abs((q.grand-econ.effDaily*sched.days)/sched.days-(econ.revPerDay-econ.effDaily))<0.01?'✓ yes':'✗ MISMATCH'}</b></div>
         </div>
       </div>
     </details>

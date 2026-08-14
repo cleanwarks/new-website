@@ -269,6 +269,31 @@ input:focus{border-color:var(--cg);}
 .ja-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;}
 @media(max-width:520px){.ja-cols{grid-template-columns:1fr;}}
 
+/* sticky admin status bar — keeps the verdict visible at any scroll position */
+.ja-sticky{position:fixed;left:0;right:0;bottom:0;z-index:150;background:#1B2A30;
+  border-top:2px solid #2C4049;box-shadow:0 -4px 20px rgba(0,0,0,.28);
+  padding:9px 96px 9px 16px;cursor:pointer;
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  font-family:'Plus Jakarta Sans',sans-serif;}
+.ja-sticky:hover{background:#22343B;}
+.ja-sk{font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#6C818A;}
+.ja-sv{font-size:22px;font-weight:800;line-height:1;letter-spacing:-.01em;}
+.ja-sv small{font-size:11px;font-weight:600;opacity:.65;margin-left:3px;}
+.ja-sp{font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;white-space:nowrap;}
+.ja-sp .d{font-size:10px;line-height:1;}
+.ja-sd{margin-left:auto;font-size:13px;font-weight:800;padding:6px 14px;border-radius:99px;white-space:nowrap;}
+.ja-shint{font-size:10.5px;color:#6C818A;white-space:nowrap;}
+.sg{color:#7BE8A6;}.sa{color:#FBD38D;}.sr{color:#FCA5A5;}
+.ja-sd.sg{background:rgba(34,160,84,.2);}
+.ja-sd.sa{background:rgba(245,166,35,.18);}
+.ja-sd.sr{background:rgba(216,64,64,.2);}
+@media(max-width:640px){
+  .ja-sticky{padding:8px 80px 8px 12px;gap:9px;}
+  .ja-sv{font-size:19px;}
+  .ja-sd{margin-left:0;font-size:11.5px;padding:5px 11px;}
+  .ja-shint{display:none;}
+}
+
 /* admin top bar */
 .calc-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:12px;}
 .calc-topbar-text h2{font-size:1.25rem;font-weight:800;color:#106172;line-height:1.2;}
@@ -662,6 +687,9 @@ input:focus{border-color:var(--cg);}
     </div>
   </div>
 </footer>
+
+<!-- STICKY ADMIN STATUS BAR — admin mode only -->
+<div class="ja-sticky admin-only" id="jaSticky" style="display:none;" onclick="scrollToAnalysis()" title="Tap for full job analysis"></div>
 
 <!-- FLOAT WHATSAPP -->
 <a href="https://wa.me/918304000046" class="float-wa" aria-label="Chat on WhatsApp">
@@ -1511,8 +1539,13 @@ function jobVerdict(econ,sched,ctx){
 // ── Render (admin mode only) ──
 function renderJobAnalysis(q){
   const box=document.getElementById('h-admin');
+  const bar=document.getElementById('jaSticky');
   if(!box)return;
-  if(!adminMode){box.style.display='none';box.innerHTML='';return;}
+  if(!adminMode){
+    box.style.display='none';box.innerHTML='';
+    if(bar){bar.style.display='none';bar.innerHTML='';}
+    return;
+  }
   box.style.display='';
 
   const wl=jobWorkload({sq:q.sq,fkIdx:q.fkIdx,er:q.er,rSc:q.rSc,adT:q.adT,type:hType,cond:hCond});
@@ -1618,6 +1651,21 @@ function renderJobAnalysis(q){
       Vehicle cost counts one round trip spread across the job.
     </div>
   </div>`;
+
+  // Mirror the verdict into the sticky bar so it is readable at any scroll position
+  if(bar){
+    const SC={healthy:'sg',review:'sa',low:'sr',safe:'sg',tight:'sa',over:'sr'};
+    bar.style.display='';
+    bar.innerHTML=`
+      <div>
+        <div class="ja-sk">Profit / day</div>
+        <div class="ja-sv ${SC[v.profit]}">${fmt(rnd50(econ.profitPerDay))}<small>${sched.days}d</small></div>
+      </div>
+      <div class="ja-sp ${SC[v.profit]}"><span class="d">${DOT[v.profit]}</span><span>${PL[v.profit]}</span></div>
+      <div class="ja-sp ${SC[v.cap]}"><span class="d">${DOT[v.cap]}</span><span>${SL[v.cap]}</span></div>
+      <span class="ja-shint">tap for full analysis ↓</span>
+      <div class="ja-sd ${SC[v.profit]==='sg'&&SC[v.cap]==='sg'?'sg':(v.cls==='ja-r2'?'sr':'sa')}">${v.key}</div>`;
+  }
 }
 
 // ═══════════════════════════════════════
@@ -1648,6 +1696,10 @@ function applyAdminMode(){
   const b=document.getElementById('adminBadge');
   if(b)b.style.display=adminMode?'':'none';
   const t=document.getElementById('h-team');if(t)t.textContent=cfg.teamSize;
+  // Keep the sticky bar from covering page content or the WhatsApp button
+  document.body.style.paddingBottom=adminMode?'72px':'';
+  const wa=document.querySelector('.float-wa');
+  if(wa)wa.style.bottom=adminMode?'86px':'';
   calcHouse();
 }
 function exitAdmin(){

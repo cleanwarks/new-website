@@ -8,7 +8,7 @@ function injectOrganizationSchema() {
     "url": "https://www.cleanwarks.com",
     "logo": "https://www.cleanwarks.com/public/images/clean-warks-logo.png",
     "image": "https://www.cleanwarks.com/public/images/clean-warks-logo.png",
-    "telephone": ["+918304000046", "+917034455665"],
+    "telephone": "+918304000046",
     "email": "hello@cleanwarks.com",
     "foundingDate": "2020",
     "priceRange": "₹₹",
@@ -47,7 +47,7 @@ function injectOrganizationSchema() {
       },
       {
         "@type": "ContactPoint",
-        "telephone": "+917034455665",
+        "telephone": "+918304000046",
         "contactType": "customer service",
         "areaServed": "Karnataka",
         "availableLanguage": ["English", "Kannada", "Hindi"]

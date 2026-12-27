@@ -116,9 +116,7 @@
       const phone = phoneEl ? phoneEl.value.trim()  : '';
       const city  = cityEl  ? cityEl.value.trim()   : '';
 
-      // Pick the phone number based on city
-      const isBangalore = city.toLowerCase() === 'bangalore';
-      const waNumber = isBangalore ? '917034455665' : '918304000046';
+      const waNumber = '918304000046';
 
       // Derive service from page title or data attribute
       const serviceTag = form.dataset.service || document.title.split('|')[0].trim();
@@ -161,8 +159,7 @@ function handleContactForm(e) {
   const city    = get('city');
   const message = get('message');
 
-  const isBangalore = city.toLowerCase() === 'bangalore';
-  const waNumber = isBangalore ? '917034455665' : '918304000046';
+  const waNumber = '918304000046';
 
   const lines = [
     '👋 New enquiry from cleanwarks.com',
